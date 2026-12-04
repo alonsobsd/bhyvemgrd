@@ -65,6 +65,7 @@ const
   KLDLOAD_CMD = '/sbin/kldload';
   KLDSTAT_CMD = '/sbin/kldstat';
   MDO_CMD = '/usr/bin/mdo';
+  MV_CMD = '/bin/mv';
   PFCTL_CMD = '/sbin/pfctl';
   PGREP_CMD = '/usr/bin/pgrep';
   RM_CMD = '/bin/rm';

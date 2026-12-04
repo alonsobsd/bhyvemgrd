@@ -18,6 +18,7 @@ uses
 function Chmod(Id : String; Params:TJSONObject):TJSONObject;
 function Chown(Id : String; Params:TJSONObject):TJSONObject;
 function Mkdir(Id : String; Params:TJSONObject):TJSONObject;
+function Mvdir(Id : String; Params:TJSONObject):TJSONObject;
 function Rmdir(Id : String; Params:TJSONObject):TJSONObject;
 function AttachToBridge(Id : String; Params:TJSONObject):TJSONObject;
 function CreateNetworkDevice(Id : String; Params:TJSONObject):TJSONObject;
@@ -29,6 +30,7 @@ function KillPid(Id : String; Params:TJSONObject):TJSONObject;
 function RestartService(Id : String; Params:TJSONObject):TJSONObject;
 function DestroyVirtualMachine(Id : String; Params:TJSONObject):TJSONObject;
 function ZfsCreateDataset(Id : String; Params:TJSONObject):TJSONObject;
+function ZfsRenameDataset(Id : String; Params:TJSONObject):TJSONObject;
 function ZfsSetPropertyValue(Id : String; Params:TJSONObject):TJSONObject;
 function ZfsDestroy(Id : String; Params:TJSONObject):TJSONObject;
 function ZfsCreateZvol(Id : String; Params:TJSONObject):TJSONObject;
@@ -250,6 +252,60 @@ begin
   Result.Add('success', status);
   Result.Add('action', 'fs.mkdir');
   Result.Add('path', DirectoryPath);
+end;
+
+function Mvdir(Id: String; Params: TJSONObject): TJSONObject;
+var
+  DirName, NewDirName, DirNamePath, NewDirNamePath : String;
+  root_cmd : String;
+  output : String;
+  status : Boolean;
+  parameters : TStringArray;
+  SetcredFlag : Boolean;
+begin
+  status:=False;
+  SetcredFlag:= RootMode = 'setcred';
+
+  DirName := Params.Get('dirname','');
+  NewDirName := Params.Get('newdirname','');
+
+  DirNamePath:=VmPath+'/'+ DirName;
+  NewDirNamePath:=VmPath+'/'+ NewDirName;
+
+  if SetcredFlag then
+  begin
+    root_cmd:=MV_CMD;
+    parameters:=[DirNamePath, NewDirNamePath];
+  end
+  else
+  begin
+    root_cmd:=MDO_CMD;
+    parameters:=[MV_CMD, DirNamePath, NewDirNamePath];
+  end;
+
+  try
+    if SetcredFlag then
+      ActivateSetcred();
+
+    if FileExists(root_cmd) and DirectoryExists(DirNamePath) and not DirectoryExists(NewDirNamePath) then
+    begin
+      status:=RunCommand(root_cmd, parameters, output, [poStderrToOutPut]);
+
+      if not status then
+        LogMessage('['+FormatDateTime('DD-MM-YYYY HH:NN:SS', Now)+'] : MoveDirectory : '+DirNamePath+' -> '+NewDirNamePath+' : '+output);
+    end;
+  finally
+    if SetcredFlag then
+      DeactivateSetcred();
+  end;
+
+  Result := TJSONObject.Create;
+  Result.Add('id', Id);
+  Result.Add('type', 'task');
+  Result.Add('success', status);
+  Result.Add('action', 'fs.mvdir');
+  Result.Add('dirname', DirNamePath);
+  Result.Add('newdirname', NewDirNamePath);
 end;
 
 function Rmdir(Id : String; Params: TJSONObject): TJSONObject;
@@ -823,6 +879,60 @@ begin
   Result.Add('success',status);
   Result.Add('action', 'zfs.create_dataset');
   Result.Add('path', ZfsPath);
+end;
+
+function ZfsRenameDataset(Id: String; Params: TJSONObject): TJSONObject;
+var
+  NewVmName, VmName, ZfsPath  : String;
+  root_cmd : String;
+  output : String;
+  status : Boolean;
+  parameters : TStringArray;
+  SetcredFlag : Boolean;
+begin
+  status:=False;
+  SetcredFlag:= RootMode = 'setcred';
+  ZfsPath:=EmptyStr;
+
+  VmName := Params.Get('vmname','');
+  NewVmName := Params.Get('newvmname','');
+
+  ZfsPath:= VmPath.Remove(0,1)+'/';
+
+  if SetcredFlag then
+  begin
+    root_cmd:=ZFS_CMD;
+    parameters:=['rename', ZfsPath+VmName, ZfsPath+NewVmName];
+  end
+  else
+  begin
+    root_cmd:=MDO_CMD;
+    parameters:=[ZFS_CMD, 'rename' ,ZfsPath+VmName, ZfsPath+NewVmName];
+  end;
+
+  try
+    if SetcredFlag then
+      ActivateSetcred();
+
+    if FileExists(root_cmd) and DirectoryExists('/'+ZfsPath) and (VmPath.Contains('/bhyvemgr')) then
+    begin
+      status:=RunCommand(root_cmd, parameters, output, [poStderrToOutPut]);
+
+      if not status then
+        LogMessage('['+FormatDateTime('DD-MM-YYYY HH:NN:SS', Now)+'] : ZfsRenameDataset : '+  VmName+' : '+NewVmName+' : '+ output);
+    end;
+  finally
+    if SetcredFlag then
+      DeactivateSetcred();
+  end;
+
+  Result := TJSONObject.Create;
+  Result.Add('id',Id);
+  Result.Add('type', 'task');
+  Result.Add('success',status);
+  Result.Add('action', 'zfs.rename_dataset');
+  Result.Add('vmname', VmName);
+  Result.Add('newvmname', NewVmName);
 end;
 
 function ZfsSetPropertyValue(Id : String; Params: TJSONObject): TJSONObject;

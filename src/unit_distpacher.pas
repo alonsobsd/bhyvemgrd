@@ -45,6 +45,8 @@ begin
         Response := Chown(Id, Params);
       'fs.mkdir':
         Response := Mkdir(Id, Params);
+      'fs.mvdir':
+        Response := Mvdir(Id, Params);
       'fs.rmdir':
         Response := Rmdir(Id, Params);
       'network.attach_bridge':
@@ -69,6 +71,8 @@ begin
         Response := VmDelete(Params);
       'vm.destroy':
         Response := DestroyVirtualMachine(Id, Params);
+      'vm.rename':
+        Response := VmRename(Params);
       'vm.start':
         Response := VmStart(Params);
       'vm.stop':
@@ -85,6 +89,8 @@ begin
         Response := ZfsDestroy(Id, Params);
       'zfs.destroy_snapshot':
         Response := ZfsDestroySnapshot(Id, Params);
+      'zfs.rename_dataset':
+        Response := ZfsRenameDataset(Id, Params);
       'zfs.rollback_snapshot':
         Response := ZfsRollbackSnapshot(Id, Params);
     else

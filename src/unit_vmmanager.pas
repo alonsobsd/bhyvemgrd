@@ -26,6 +26,7 @@ function VmAdd(const VmName: String): Boolean;
 function VmCreate(Params:TJSONObject):TJSONObject;
 function VmDelete(Params:TJSONObject):TJSONObject;
 function VmRemove(const VmName: String): Boolean; // Not used yet
+function VmRename(Params:TJSONObject):TJSONObject;
 function VmExists(const VmName: String): Boolean;
 function VmGetInfo(const VmName: String; out VmInfo: TVmInfo): Boolean;
 procedure VmSetState(const VmName: String; VmState: TVmState; VmPid : Integer; ExitCode : Integer);
@@ -194,6 +195,30 @@ begin
   FVirtualMachines.Delete(i);
 
   Result := True;
+end;
+
+function VmRename(Params: TJSONObject): TJSONObject;
+var
+  NewVmName, VmName : String;
+  SuccessCode : Boolean;
+begin
+  NewVmName:=Params.Get('newvmname', '');
+  VmName:=Params.Get('vmname', '');
+  SuccessCode:=False;
+
+  Result := TJSONObject.Create;
+
+  if VmExists(VmName) then
+  begin
+    FVirtualMachines.Remove(VmName);
+    VmAdd(NewVmName);
+    SuccessCode:=True;
+  end;
+
+  Result.Add('success', SuccessCode);
+  Result.Add('type', 'task');
+  Result.Add('vmname', VmName);
+  Result.Add('newvmname', NewVmName);
 end;
 
 function VmExists(const VmName: String): Boolean;
